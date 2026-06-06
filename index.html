@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFlow // Advanced Weather Dashboard</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-background"></div>
+  <div class="app-container">
+    
+    <!-- Search & Location Header -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">SkyFlow</span>
+      </div>
+      <div class="search-wrapper">
+        <div class="search-bar">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="search-input" placeholder="Search city..." autocomplete="off">
+          <button id="geo-btn" title="Use current location">
+            <svg class="geo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          </button>
+        </div>
+        <!-- Search Suggestions Dropdown -->
+        <ul id="suggestions-list" class="suggestions-list hidden"></ul>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="dashboard-grid hidden" id="weather-dashboard">
+      
+      <!-- Primary Weather Card -->
+      <section class="card current-weather-card">
+        <div class="current-weather-main">
+          <div class="location-info">
+            <h1 id="city-name">Loading...</h1>
+            <p id="current-date">Saturday, June 6</p>
+          </div>
+          <div class="weather-visual">
+            <div id="weather-icon-container"></div>
+            <div class="temp-display">
+              <span id="current-temp">--</span><span class="temp-unit">°C</span>
+            </div>
+            <p id="weather-description">Clear Sky</p>
+            <div class="temp-range">
+              <span class="high-temp">H: <span id="temp-max">--</span>°</span>
+              <span class="low-temp">L: <span id="temp-min">--</span>°</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hourly Forecast Card -->
+      <section class="card hourly-forecast-card">
+        <h2 class="card-title">Hourly Forecast</h2>
+        <div class="hourly-scroll-container" id="hourly-container">
+          <!-- Dynamically populated hourly cards -->
+        </div>
+      </section>
+
+      <!-- Weekly Forecast Card -->
+      <section class="card weekly-forecast-card">
+        <h2 class="card-title">7-Day Forecast</h2>
+        <div class="weekly-list" id="weekly-container">
+          <!-- Dynamically populated weekly rows -->
+        </div>
+      </section>
+
+      <!-- Metrics Grid (Details) -->
+      <section class="metrics-grid">
+        <!-- Feels Like -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>
+            <h3>Feels Like</h3>
+          </div>
+          <p class="metric-value"><span id="feels-like">--</span>°C</p>
+          <p class="metric-desc" id="feels-like-desc">Similar to the actual temperature.</p>
+        </div>
+
+        <!-- Wind -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path></svg>
+            <h3>Wind</h3>
+          </div>
+          <p class="metric-value"><span id="wind-speed">--</span> <span class="unit">km/h</span></p>
+          <p class="metric-desc" id="wind-desc">Light breeze.</p>
+        </div>
+
+        <!-- Humidity -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"></path></svg>
+            <h3>Humidity</h3>
+          </div>
+          <p class="metric-value"><span id="humidity">--</span>%</p>
+          <p class="metric-desc" id="humidity-desc">The dew point is comfortable.</p>
+        </div>
+
+        <!-- UV Index -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <h3>UV Index</h3>
+          </div>
+          <p class="metric-value"><span id="uv-index">--</span></p>
+          <p class="metric-desc" id="uv-desc">Minimal risk of sun damage.</p>
+        </div>
+
+        <!-- Sunrise -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.93 4.93l3.54 3.54M2 18h20M19.07 4.93l-3.54 3.54"></path></svg>
+            <h3>Sunrise</h3>
+          </div>
+          <p class="metric-value" id="sunrise">--:--</p>
+          <p class="metric-desc" id="sunrise-desc">Sun rises early.</p>
+        </div>
+
+        <!-- Sunset -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 18a5 5 0 0 0-10 0M12 9v7M4.93 15.07l3.54-3.54M2 18h20M19.07 15.07l-3.54-3.54"></path></svg>
+            <h3>Sunset</h3>
+          </div>
+          <p class="metric-value" id="sunset">--:--</p>
+          <p class="metric-desc" id="sunset-desc">Sun sets late.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Welcome / Loading Screen -->
+    <section class="welcome-screen" id="welcome-screen">
+      <div class="welcome-content">
+        <div class="pulse-logo">✦</div>
+        <h2>Welcome to SkyFlow</h2>
+        <p>Explore real-time weather analytics with micro-climate precision.</p>
+        <button id="get-started-btn" class="primary-btn">
+          Use Current Location
+        </button>
+        <p class="or-text">or search for a city above</p>
+      </div>
+    </section>
+
+    <!-- Error / Toast Notification -->
+    <div id="toast" class="toast hidden">
+      <span class="toast-message">Error fetching location.</span>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
