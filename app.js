@@ -1,482 +1,529 @@
 /**
- * SkyFlow Weather Dashboard Application Logic
+ * DevSieve Recruiter Screening Tool Application Logic
  */
 
-// --- WMO Weather Code Mappings & SVG Icon Definitions ---
-const WEATHER_CODES = {
-  0: { label: 'Clear Sky', icon: 'sunny' },
-  1: { label: 'Mainly Clear', icon: 'partly-cloudy' },
-  2: { label: 'Partly Cloudy', icon: 'partly-cloudy' },
-  3: { label: 'Overcast', icon: 'cloudy' },
-  45: { label: 'Foggy', icon: 'foggy' },
-  48: { label: 'Depositing Rime Fog', icon: 'foggy' },
-  51: { label: 'Light Drizzle', icon: 'rainy' },
-  53: { label: 'Moderate Drizzle', icon: 'rainy' },
-  55: { label: 'Dense Drizzle', icon: 'rainy' },
-  56: { label: 'Light Freezing Drizzle', icon: 'rainy-snow' },
-  57: { label: 'Dense Freezing Drizzle', icon: 'rainy-snow' },
-  61: { label: 'Slight Rain', icon: 'rainy' },
-  63: { label: 'Moderate Rain', icon: 'rainy' },
-  65: { label: 'Heavy Rain', icon: 'stormy' },
-  66: { label: 'Light Freezing Rain', icon: 'rainy-snow' },
-  67: { label: 'Heavy Freezing Rain', icon: 'rainy-snow' },
-  71: { label: 'Slight Snowfall', icon: 'snowy' },
-  73: { label: 'Moderate Snowfall', icon: 'snowy' },
-  75: { label: 'Heavy Snowfall', icon: 'snowy' },
-  77: { label: 'Snow Grains', icon: 'snowy' },
-  80: { label: 'Slight Rain Showers', icon: 'rainy' },
-  81: { label: 'Moderate Rain Showers', icon: 'rainy' },
-  82: { label: 'Violent Rain Showers', icon: 'stormy' },
-  85: { label: 'Slight Snow Showers', icon: 'snowy' },
-  86: { label: 'Heavy Snow Showers', icon: 'snowy' },
-  95: { label: 'Thunderstorm', icon: 'stormy' },
-  96: { label: 'Thunderstorm with Hail', icon: 'stormy' },
-  99: { label: 'Heavy Thunderstorm with Hail', icon: 'stormy' }
-};
-
-// SVG Icon templates with CSS class animations
-function getIconSVG(iconName, isDay = true) {
-  const dayColor = '#ffb800';
-  const nightColor = '#e2e8f0';
-  const cloudColor = '#a0aec0';
-  const rainColor = '#4facfe';
-  const snowColor = '#e2e8f0';
-  const lightningColor = '#ffeb3b';
-  
-  const sunHtml = `<circle cx="12" cy="12" r="5" fill="${dayColor}" class="sun-glow" />
-                   <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="${dayColor}" stroke-width="2" stroke-linecap="round" class="sun-glow" />`;
-  const moonHtml = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="${nightColor}" stroke="${nightColor}" stroke-width="1" class="cloud-float" />`;
-  const cloudHtml = `<path d="M18 10a5 5 0 0 0-9.5-2.2A4.5 4.5 0 0 0 9 17h9a4 4 0 0 0 0-8z" fill="${cloudColor}" stroke="${cloudColor}" stroke-width="1" class="cloud-float" />`;
-  
-  switch(iconName) {
-    case 'sunny':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">${isDay ? sunHtml : moonHtml}</svg>`;
-      
-    case 'partly-cloudy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        <g transform="translate(-1, -1)">
-          ${isDay ? sunHtml : moonHtml}
-        </g>
-        <path d="M18 13a4 4 0 0 0-7.6-1.7A3.5 3.5 0 0 0 10 18h8a3 3 0 0 0 0-6z" fill="#ccd6f6" stroke="#ccd6f6" stroke-width="0.5" class="cloud-float" style="animation-delay: 1s;" />
-      </svg>`;
-      
-    case 'cloudy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        <path d="M16 14a3 3 0 0 0-5.7-1.3A2.5 2.5 0 0 0 10 17h6a2 2 0 0 0 0-4z" fill="#718096" class="cloud-float" />
-        <path d="M18 10a5 5 0 0 0-9.5-2.2A4.5 4.5 0 0 0 9 17h9a4 4 0 0 0 0-8z" fill="${cloudColor}" class="cloud-float" style="animation-delay: 0.5s;" />
-      </svg>`;
-      
-    case 'foggy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="${cloudColor}" stroke-width="2" stroke-linecap="round">
-        <path d="M4 10h16M4 14h16M6 18h12" class="cloud-float" />
-        <path d="M18 6a4 4 0 0 0-7.6-1.7A3.5 3.5 0 0 0 10 11h8a3 3 0 0 0 0-6z" fill="${cloudColor}" opacity="0.3" class="cloud-float" />
-      </svg>`;
-      
-    case 'rainy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        ${cloudHtml}
-        <line x1="8" y1="18" x2="8" y2="21" stroke="${rainColor}" stroke-width="2" stroke-linecap="round" class="rain-drop" />
-        <line x1="12" y1="19" x2="12" y2="22" stroke="${rainColor}" stroke-width="2" stroke-linecap="round" class="rain-drop-2" />
-        <line x1="16" y1="18" x2="16" y2="21" stroke="${rainColor}" stroke-width="2" stroke-linecap="round" class="rain-drop-3" />
-      </svg>`;
-      
-    case 'rainy-snow':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        ${cloudHtml}
-        <line x1="8" y1="18" x2="8" y2="21" stroke="${rainColor}" stroke-width="2" stroke-linecap="round" class="rain-drop" />
-        <circle cx="12" cy="20" r="1" fill="${snowColor}" class="rain-drop-2" />
-        <line x1="16" y1="18" x2="16" y2="21" stroke="${rainColor}" stroke-width="2" stroke-linecap="round" class="rain-drop-3" />
-      </svg>`;
-      
-    case 'snowy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        ${cloudHtml}
-        <circle cx="8" cy="19" r="1.5" fill="${snowColor}" class="rain-drop" />
-        <circle cx="12" cy="20" r="1.5" fill="${snowColor}" class="rain-drop-2" />
-        <circle cx="16" cy="19" r="1.5" fill="${snowColor}" class="rain-drop-3" />
-      </svg>`;
-      
-    case 'stormy':
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">
-        <path d="M18 10a5 5 0 0 0-9.5-2.2A4.5 4.5 0 0 0 9 17h9a4 4 0 0 0 0-8z" fill="#4a5568" class="cloud-float" />
-        <path d="M11.5 16l-1.5 4h3l-1.5 4" stroke="${lightningColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        <line x1="8" y1="18" x2="8" y2="20" stroke="${rainColor}" stroke-width="1.5" stroke-linecap="round" class="rain-drop" />
-        <line x1="15" y1="18" x2="15" y2="20" stroke="${rainColor}" stroke-width="1.5" stroke-linecap="round" class="rain-drop-3" />
-      </svg>`;
-      
-    default:
-      return `<svg class="weather-svg" viewBox="0 0 24 24" fill="none">${sunHtml}</svg>`;
+// --- Pre-seeded Candidate Database ---
+let candidates = [
+  {
+    id: 1,
+    name: "Ada Lovelace",
+    email: "ada@analyticalengine.net",
+    github: "adalovelace",
+    languages: ["Python", "C++", "Rust"],
+    proficiency: { "Python": 95, "C++": 90, "Rust": 75 },
+    commits: 284,
+    status: "pending",
+    resume: `Education: Master of Mathematics, University of Cambridge.
+Experience: 3+ years optimizing algorithmic sequences. Built structural calculation pipelines.
+Skills: Expert in hardware low-level abstraction, logic architecture design, and high-performance computation.
+Goal: Passionate about developing reliable runtime compilers and systems programming in Rust/C++.`,
+    logs: []
+  },
+  {
+    id: 2,
+    name: "Linus Torvalds",
+    email: "torvalds@linuxfoundation.org",
+    github: "torvalds",
+    languages: ["C", "Go", "Shell"],
+    proficiency: { "C": 98, "Go": 70, "Shell": 85 },
+    commits: 192,
+    status: "pending",
+    resume: `Education: BS in Computer Science, University of Helsinki.
+Experience: Founder of key decentralized systems and core operating system code. Specialist in version control architectures.
+Skills: In-depth understanding of memory management, file systems, device drivers, and system interfaces.
+Goal: Looking to scale highly available microservice platforms using Go and low-level C.`,
+    logs: []
+  },
+  {
+    id: 3,
+    name: "Grace Hopper",
+    email: "grace.hopper@navy.mil",
+    github: "amazinggrace",
+    languages: ["JavaScript", "Python", "SQL"],
+    proficiency: { "JavaScript": 85, "Python": 80, "SQL": 90 },
+    commits: 78,
+    status: "pending",
+    resume: `Education: PhD in Mathematics, Yale University.
+Experience: Senior compiler designer. Pioneered higher-level readable compiler structures and testing architectures.
+Skills: Automated testing suites, relational databases optimization, API design, and system debugging.
+Goal: Seeking a role to improve automation pipelines and continuous integration flows.`,
+    logs: []
+  },
+  {
+    id: 4,
+    name: "Guido van Rossum",
+    email: "guido@python.org",
+    github: "gvanrossum",
+    languages: ["Python", "TypeScript", "JavaScript"],
+    proficiency: { "Python": 100, "TypeScript": 75, "JavaScript": 80 },
+    commits: 231,
+    status: "shortlisted",
+    resume: `Education: MS in Mathematics and Computer Science, University of Amsterdam.
+Experience: Creator of language platforms. Principal Engineer working on core interpreters and typing modules.
+Skills: Advanced software engineering patterns, language design, static analysis tools, and open-source management.
+Goal: Join a team pushing boundary architectures on high-traffic web applications.`,
+    logs: [{ type: "shortlisted", timestamp: "2026-06-07 10:30:15", message: "Sent selection mail to guido@python.org" }]
+  },
+  {
+    id: 5,
+    name: "Satoshi Nakamoto",
+    email: "satoshi@gmx.com",
+    github: "bitcoin-satoshi",
+    languages: ["C++", "Python", "Go"],
+    proficiency: { "C++": 92, "Python": 60, "Go": 82 },
+    commits: 12,
+    status: "rejected",
+    resume: `Education: Independent Cryptographic Researcher.
+Experience: Designed peer-to-peer electronic cash protocols, consensus architectures, and distributed ledger security.
+Skills: Cryptography, hash algorithms, low-level network sockets, and consensus mechanisms.
+Goal: Seeking consulting work in decentralized scaling or security auditing.`,
+    logs: [{ type: "rejected", timestamp: "2026-06-07 10:45:22", message: "Sent rejection mail to satoshi@gmx.com" }]
   }
-}
+];
+
+let selectedCandidateId = null;
+let activeLanguagesFilter = new Set();
 
 // --- DOM References ---
-const searchInput = document.getElementById('search-input');
-const suggestionsList = document.getElementById('suggestions-list');
-const geoBtn = document.getElementById('geo-btn');
-const getStartedBtn = document.getElementById('get-started-btn');
-const welcomeScreen = document.getElementById('welcome-screen');
-const weatherDashboard = document.getElementById('weather-dashboard');
-const toast = document.getElementById('toast');
+const candidateListContainer = document.getElementById('candidate-list');
+const detailPanel = document.getElementById('detail-panel');
+const detailPlaceholder = document.getElementById('detail-placeholder');
+const detailContent = document.getElementById('detail-content');
 
-// Dashboard Update Targets
-const cityNameEl = document.getElementById('city-name');
-const currentDateEl = document.getElementById('current-date');
-const currentTempEl = document.getElementById('current-temp');
-const weatherDescriptionEl = document.getElementById('weather-description');
-const tempMaxEl = document.getElementById('temp-max');
-const tempMinEl = document.getElementById('temp-min');
-const weatherIconContainer = document.getElementById('weather-icon-container');
+// Detail fields
+const detailAvatar = document.getElementById('detail-avatar');
+const detailName = document.getElementById('detail-name');
+const detailEmail = document.getElementById('detail-email');
+const detailStatus = document.getElementById('detail-status');
+const detailGithubUser = document.getElementById('detail-github-user');
+const detailYearCommits = document.getElementById('detail-year-commits');
+const gitCalendarGrid = document.getElementById('git-calendar-grid');
+const detailLanguages = document.getElementById('detail-languages');
+const detailResume = document.getElementById('detail-resume');
+const emailLogsList = document.getElementById('email-logs-list');
 
-const hourlyContainer = document.getElementById('hourly-container');
-const weeklyContainer = document.getElementById('weekly-container');
+// Buttons
+const btnShortlist = document.getElementById('btn-action-shortlist');
+const btnReject = document.getElementById('btn-action-reject');
 
-// Metrics
-const feelsLikeEl = document.getElementById('feels-like');
-const feelsLikeDescEl = document.getElementById('feels-like-desc');
-const windSpeedEl = document.getElementById('wind-speed');
-const windDescEl = document.getElementById('wind-desc');
-const humidityEl = document.getElementById('humidity');
-const humidityDescEl = document.getElementById('humidity-desc');
-const uvIndexEl = document.getElementById('uv-index');
-const uvDescEl = document.getElementById('uv-desc');
-const sunriseEl = document.getElementById('sunrise');
-const sunriseDescEl = document.getElementById('sunrise-desc');
-const sunsetEl = document.getElementById('sunset');
-const sunsetDescEl = document.getElementById('sunset-desc');
+// Forms & Inputs
+const addApplicantForm = document.getElementById('add-applicant-form');
+const searchInput = document.getElementById('search-candidate');
+const languageFilterContainer = document.getElementById('language-filter-container');
+const filterCommits = document.getElementById('filter-commits');
+const commitsVal = document.getElementById('commits-val');
 
-// --- State Variables ---
-let debounceTimeout = null;
+// Stats Counters
+const statTotal = document.getElementById('stat-total');
+const statShortlisted = document.getElementById('stat-shortlisted');
+const statRejected = document.getElementById('stat-rejected');
+const statPending = document.getElementById('stat-pending');
 
-// --- Helper Functions ---
-function showToast(message) {
-  toast.querySelector('.toast-message').textContent = message;
-  toast.classList.remove('hidden');
-  setTimeout(() => {
-    toast.classList.add('hidden');
-  }, 4000);
+// Modal
+const emailModalOverlay = document.getElementById('email-modal-overlay');
+const emailToField = document.getElementById('email-to-field');
+const emailSubjectField = document.getElementById('email-subject-field');
+const emailBodyField = document.getElementById('email-body-field');
+const modalCloseBtn = document.getElementById('modal-close-btn');
+const modalOkBtn = document.getElementById('modal-ok-btn');
+const actionToast = document.getElementById('action-toast');
+
+// --- Initialization ---
+function init() {
+  renderLanguageFilters();
+  renderCandidatesList();
+  updateStats();
+  
+  // Set up event listeners
+  searchInput.addEventListener('input', renderCandidatesList);
+  filterCommits.addEventListener('input', (e) => {
+    commitsVal.textContent = e.target.value;
+    renderCandidatesList();
+  });
+  
+  addApplicantForm.addEventListener('submit', handleAddApplicant);
+  btnShortlist.addEventListener('click', () => handleAction("shortlisted"));
+  btnReject.addEventListener('click', () => handleAction("rejected"));
+  
+  modalCloseBtn.addEventListener('click', closeModal);
+  modalOkBtn.addEventListener('click', closeModal);
 }
 
-function formatDate(isoString) {
-  const date = isoString ? new Date(isoString) : new Date();
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric'
+// --- Render Helper Functions ---
+
+// 1. Stats Counters Update
+function updateStats() {
+  statTotal.textContent = candidates.length;
+  statShortlisted.textContent = candidates.filter(c => c.status === 'shortlisted').length;
+  statRejected.textContent = candidates.filter(c => c.status === 'rejected').length;
+  statPending.textContent = candidates.filter(c => c.status === 'pending').length;
+}
+
+// 2. Generate and Render Unique Languages Badges for Filter
+function renderLanguageFilters() {
+  const allLangs = new Set();
+  candidates.forEach(c => c.languages.forEach(l => allLangs.add(l)));
+  
+  languageFilterContainer.innerHTML = '';
+  allLangs.forEach(lang => {
+    const id = `lang-filter-${lang.toLowerCase()}`;
+    const badge = document.createElement('div');
+    badge.innerHTML = `
+      <input type="checkbox" id="${id}" class="lang-badge-input" value="${lang}">
+      <label for="${id}" class="lang-badge-label">${lang}</label>
+    `;
+    
+    // Add event listener to input
+    const input = badge.querySelector('input');
+    input.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        activeLanguagesFilter.add(lang);
+      } else {
+        activeLanguagesFilter.delete(lang);
+      }
+      renderCandidatesList();
+    });
+    
+    languageFilterContainer.appendChild(badge.firstElementChild);
+    languageFilterContainer.appendChild(badge.lastElementChild);
   });
 }
 
-function formatTime(isoString) {
-  const date = new Date(isoString);
-  return date.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
-}
-
-function getDayName(isoString) {
-  const date = new Date(isoString);
-  const today = new Date();
+// 3. Render Candidate Cards
+function renderCandidatesList() {
+  const searchVal = searchInput.value.toLowerCase().trim();
+  const commitMin = parseInt(filterCommits.value, 10);
   
-  if (date.toDateString() === today.toDateString()) {
-    return 'Today';
-  }
-  return date.toLocaleDateString('en-US', { weekday: 'short' });
-}
-
-// --- Fetch Weather & Render UI ---
-async function fetchWeatherData(lat, lon, locationName) {
-  try {
-    // Show a loading state visually
-    cityNameEl.textContent = "Loading analytics...";
-    welcomeScreen.classList.add('hidden');
-    weatherDashboard.classList.remove('hidden');
-
-    const response = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto`
-    );
+  candidateListContainer.innerHTML = '';
+  
+  const filtered = candidates.filter(c => {
+    // Search query match
+    const nameMatch = c.name.toLowerCase().includes(searchVal);
     
-    if (!response.ok) throw new Error("Weather service failure");
+    // Commits match
+    const commitsMatch = c.commits >= commitMin;
     
-    const data = await response.json();
-    renderWeatherDashboard(data, locationName);
-  } catch (error) {
-    console.error(error);
-    showToast("Unable to fetch weather data. Please try again.");
-    welcomeScreen.classList.remove('hidden');
-    weatherDashboard.classList.add('hidden');
-  }
-}
-
-function renderWeatherDashboard(data, locationName) {
-  const current = data.current;
-  const daily = data.daily;
-  const hourly = data.hourly;
-  
-  // 1. Current Weather
-  cityNameEl.textContent = locationName;
-  currentDateEl.textContent = formatDate(current.time);
-  currentTempEl.textContent = Math.round(current.temperature_2m);
-  
-  const weatherState = WEATHER_CODES[current.weather_code] || { label: 'Unknown', icon: 'sunny' };
-  weatherDescriptionEl.textContent = weatherState.label;
-  
-  tempMaxEl.textContent = Math.round(daily.temperature_2m_max[0]);
-  tempMinEl.textContent = Math.round(daily.temperature_2m_min[0]);
-  
-  // Weather Icon
-  weatherIconContainer.innerHTML = getIconSVG(weatherState.icon, current.is_day === 1);
-  
-  // 2. Metrics Setup
-  const feelsLike = Math.round(current.apparent_temperature);
-  feelsLikeEl.textContent = feelsLike;
-  const diff = feelsLike - Math.round(current.temperature_2m);
-  if (Math.abs(diff) <= 1) {
-    feelsLikeDescEl.textContent = "Similar to the actual temperature.";
-  } else if (diff > 1) {
-    feelsLikeDescEl.textContent = "Humidity makes it feel warmer.";
-  } else {
-    feelsLikeDescEl.textContent = "Wind chill makes it feel colder.";
-  }
-  
-  // Wind
-  const wind = current.wind_speed_10m;
-  windSpeedEl.textContent = wind;
-  if (wind < 11) {
-    windDescEl.textContent = "Light air or gentle breeze.";
-  } else if (wind < 28) {
-    windDescEl.textContent = "Moderate wind, comfortable.";
-  } else {
-    windDescEl.textContent = "Strong wind, caution outdoors.";
-  }
-  
-  // Humidity
-  const hum = current.relative_humidity_2m;
-  humidityEl.textContent = hum;
-  if (hum < 30) {
-    humidityDescEl.textContent = "Dry air. Ideal for cooling.";
-  } else if (hum < 60) {
-    humidityDescEl.textContent = "Optimal humidity levels.";
-  } else {
-    humidityDescEl.textContent = "Sticky, humid atmosphere.";
-  }
-  
-  // UV Index
-  const uv = daily.uv_index_max[0];
-  uvIndexEl.textContent = uv;
-  if (uv <= 2) {
-    uvDescEl.textContent = "Low risk. Safe to stay outside.";
-  } else if (uv <= 5) {
-    uvDescEl.textContent = "Moderate risk. Wear sunscreen.";
-  } else if (uv <= 7) {
-    uvDescEl.textContent = "High risk. Protect skin and eyes.";
-  } else {
-    uvDescEl.textContent = "Extreme risk. Avoid midday sun.";
-  }
-  
-  // Sunrise/Sunset
-  sunriseEl.textContent = formatTime(daily.sunrise[0]);
-  sunsetEl.textContent = formatTime(daily.sunset[0]);
-  
-  // Descriptions
-  const riseDate = new Date(daily.sunrise[0]);
-  const setDate = new Date(daily.sunset[0]);
-  const daylightHours = Math.round((setDate - riseDate) / (1000 * 60 * 60));
-  sunriseDescEl.textContent = `Sunrise at ${formatTime(daily.sunrise[0])}`;
-  sunsetDescEl.textContent = `Approx. ${daylightHours} hours of daylight today.`;
-
-  // 3. Hourly Scrollable list
-  hourlyContainer.innerHTML = '';
-  const now = new Date();
-  let hourlyCounter = 0;
-  
-  for (let i = 0; i < hourly.time.length; i++) {
-    const itemDate = new Date(hourly.time[i]);
-    // Start hourly forecast from the current hour onwards, cap at 24 items
-    if (itemDate >= now || i === 0 || hourlyCounter > 0) {
-      if (hourlyCounter >= 24) break;
-      
-      const itemTemp = Math.round(hourly.temperature_2m[i]);
-      const itemTime = formatTime(hourly.time[i]).split(':00').join(''); // Short format
-      const itemCode = hourly.weather_code[i];
-      const itemState = WEATHER_CODES[itemCode] || { label: 'Unknown', icon: 'sunny' };
-      
-      // Determine if day or night for hourly
-      const hour = itemDate.getHours();
-      const isDayHour = hour > 6 && hour < 19;
-      
-      const itemEl = document.createElement('div');
-      itemEl.className = 'hourly-item';
-      itemEl.innerHTML = `
-        <span class="hourly-time">${itemTime}</span>
-        ${getIconSVG(itemState.icon, isDayHour)}
-        <span class="hourly-temp">${itemTemp}°</span>
-      `;
-      hourlyContainer.appendChild(itemEl);
-      hourlyCounter++;
+    // Languages match
+    let langMatch = true;
+    if (activeLanguagesFilter.size > 0) {
+      langMatch = c.languages.some(lang => activeLanguagesFilter.has(lang));
     }
+    
+    return nameMatch && commitsMatch && langMatch;
+  });
+  
+  if (filtered.length === 0) {
+    candidateListContainer.innerHTML = `<p style="color: var(--text-muted); text-align: center; margin-top: 2rem; font-style: italic;">No candidates found matching criteria.</p>`;
+    return;
   }
   
-  // 4. 7-Day Forecast list
-  weeklyContainer.innerHTML = '';
-  for (let i = 0; i < daily.time.length; i++) {
-    const dayName = getDayName(daily.time[i]);
-    const maxTemp = Math.round(daily.temperature_2m_max[i]);
-    const minTemp = Math.round(daily.temperature_2m_min[i]);
-    const code = daily.weather_code[i];
-    const state = WEATHER_CODES[code] || { label: 'Unknown', icon: 'sunny' };
-    
-    const rowEl = document.createElement('div');
-    rowEl.className = 'weekly-row';
-    rowEl.innerHTML = `
-      <span class="weekly-day">${dayName}</span>
-      ${getIconSVG(state.icon, true)}
-      <div class="weekly-temp-range">
-        <span class="weekly-max">${maxTemp}°</span>
-        <span class="weekly-min">${minTemp}°</span>
+  filtered.forEach(c => {
+    const card = document.createElement('div');
+    card.className = `candidate-card ${c.id === selectedCandidateId ? 'active' : ''}`;
+    card.innerHTML = `
+      <div class="candidate-header">
+        <div>
+          <div class="candidate-name">${c.name}</div>
+          <div class="candidate-role">${c.email}</div>
+        </div>
+        <span class="status-badge ${c.status}">${c.status}</span>
+      </div>
+      <div class="candidate-meta">
+        <div class="candidate-languages">
+          ${c.languages.slice(0, 3).map(l => `<span class="lang-micro-badge">${l}</span>`).join('')}
+        </div>
+        <div class="candidate-commits">
+          <span class="commits-icon">📊</span> ${c.commits} commits
+        </div>
       </div>
     `;
-    weeklyContainer.appendChild(rowEl);
-  }
-}
-
-// --- Autocomplete City Search ---
-async function fetchCitySuggestions(query) {
-  if (query.trim().length < 2) {
-    suggestionsList.classList.add('hidden');
-    return;
-  }
-  
-  try {
-    const response = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`
-    );
-    if (!response.ok) throw new Error("Search service failure");
     
-    const data = await response.json();
-    renderSuggestions(data.results || []);
-  } catch (error) {
-    console.error("Geocoding fetch error:", error);
-  }
-}
-
-function renderSuggestions(results) {
-  suggestionsList.innerHTML = '';
-  if (results.length === 0) {
-    const li = document.createElement('li');
-    li.style.cursor = 'default';
-    li.innerHTML = `<span class="city-name" style="color: var(--text-muted)">No cities found</span>`;
-    suggestionsList.appendChild(li);
-    suggestionsList.classList.remove('hidden');
-    return;
-  }
-  
-  results.forEach(city => {
-    const li = document.createElement('li');
-    const admin = [city.admin1, city.country].filter(Boolean).join(', ');
-    li.innerHTML = `
-      <span class="city-name">${city.name}</span>
-      <span class="city-admin">${admin}</span>
-    `;
-    li.addEventListener('click', () => {
-      suggestionsList.classList.add('hidden');
-      searchInput.value = city.name;
-      fetchWeatherData(city.latitude, city.longitude, `${city.name}, ${city.country}`);
-    });
-    suggestionsList.appendChild(li);
+    card.addEventListener('click', () => selectCandidate(c.id));
+    candidateListContainer.appendChild(card);
   });
-  suggestionsList.classList.remove('hidden');
 }
 
-// --- Geolocation Handler ---
-async function triggerGeolocation() {
-  if (!navigator.geolocation) {
-    showToast("Geolocation is not supported by your browser.");
-    return;
-  }
+// 4. Select Candidate and Render Right Detail Panel
+function selectCandidate(id) {
+  selectedCandidateId = id;
   
-  geoBtn.disabled = true;
-  geoBtn.style.opacity = '0.5';
+  // Highlight active card
+  const cards = candidateListContainer.querySelectorAll('.candidate-card');
+  cards.forEach((card, index) => {
+    const cardCand = candidates[index];
+    if (cardCand && cardCand.id === id) {
+      card.classList.add('active');
+    } else {
+      card.classList.remove('active');
+    }
+  });
   
-  navigator.geolocation.getCurrentPosition(
-    async (position) => {
-      const { latitude, longitude } = position.coords;
-      let locationLabel = "My Location";
-      
-      try {
-        // Try reverse geocoding via OSM Nominatim
-        const revGeo = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
-          { headers: { 'User-Agent': 'SkyFlow-Weather-Dashboard-Agentic-App' } }
-        );
-        if (revGeo.ok) {
-          const revData = await revGeo.json();
-          locationLabel = revData.address.city || revData.address.town || revData.address.village || revData.address.state || "My Location";
-          if (revData.address.country) {
-            locationLabel += `, ${revData.address.country}`;
-          }
-        }
-      } catch (e) {
-        console.warn("Reverse geocode failed, falling back to coords name", e);
-      }
-      
-      await fetchWeatherData(latitude, longitude, locationLabel);
-      geoBtn.disabled = false;
-      geoBtn.style.opacity = '1';
-    },
-    (error) => {
-      console.warn("Geolocation permission/service error:", error);
-      showToast("Location access denied or timed out. Please search for a city.");
-      geoBtn.disabled = false;
-      geoBtn.style.opacity = '1';
-    },
-    { timeout: 8000 }
-  );
+  const c = candidates.find(cand => cand.id === id);
+  if (!c) return;
+  
+  // Toggle Visibility
+  detailPlaceholder.style.display = 'none';
+  detailContent.style.display = 'flex';
+  
+  // Fill Data
+  const initials = c.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  detailAvatar.textContent = initials;
+  detailName.textContent = c.name;
+  detailEmail.textContent = c.email;
+  detailEmail.href = `mailto:${c.email}`;
+  detailGithubUser.textContent = `@${c.github}`;
+  detailYearCommits.textContent = c.commits;
+  
+  // Set Status Badge
+  detailStatus.textContent = c.status === 'pending' ? 'Pending Review' : c.status;
+  detailStatus.className = `status-badge ${c.status}`;
+  
+  // Render Github activity calendar grid (371 days: 53 columns * 7 rows)
+  renderGithubCalendar(c.commits);
+  
+  // Render Programming Languages stats progress
+  renderLanguagesProficiency(c);
+  
+  // Render Resume
+  detailResume.textContent = c.resume;
+  
+  // Render action logs
+  renderActionLogs(c);
 }
 
-// --- Event Listeners ---
-searchInput.addEventListener('input', (e) => {
-  clearTimeout(debounceTimeout);
-  const val = e.target.value;
-  debounceTimeout = setTimeout(() => {
-    fetchCitySuggestions(val);
-  }, 300);
-});
-
-// Close suggestions dropdown when clicking outside
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.search-wrapper')) {
-    suggestionsList.classList.add('hidden');
-  }
-});
-
-geoBtn.addEventListener('click', triggerGeolocation);
-getStartedBtn.addEventListener('click', triggerGeolocation);
-
-// Fallback search trigger on ENTER
-searchInput.addEventListener('keypress', async (e) => {
-  if (e.key === 'Enter') {
-    const val = searchInput.value.trim();
-    if (val.length >= 2) {
-      suggestionsList.classList.add('hidden');
-      try {
-        const response = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(val)}&count=1&language=en&format=json`
-        );
-        const data = await response.json();
-        if (data.results && data.results.length > 0) {
-          const city = data.results[0];
-          fetchWeatherData(city.latitude, city.longitude, `${city.name}, ${city.country}`);
-        } else {
-          showToast(`City "${val}" not found.`);
-        }
-      } catch (err) {
-        showToast("Error searching city.");
-      }
+// 5. Render Github Calendar Grid
+function renderGithubCalendar(totalCommits) {
+  gitCalendarGrid.innerHTML = '';
+  
+  // Total cells = 53 weeks * 7 days = 371 days
+  const cellCount = 371;
+  
+  // Generate levels distributed loosely based on total commits
+  // Commits / cellCount gets average commits per day. We randomize.
+  let remainingCommits = totalCommits;
+  const levels = [];
+  
+  for (let i = 0; i < cellCount; i++) {
+    // Generate weight (make weekends lower activity to look realistic)
+    const dayOfWeek = i % 7;
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    
+    let probability = isWeekend ? 0.15 : 0.45;
+    
+    if (remainingCommits > 0 && Math.random() < probability) {
+      // Pick commit count
+      const commitBurst = Math.min(remainingCommits, Math.floor(Math.random() * 5) + 1);
+      remainingCommits -= commitBurst;
+      
+      let lvl = 1;
+      if (commitBurst > 4) lvl = 4;
+      else if (commitBurst > 2) lvl = 3;
+      else if (commitBurst > 1) lvl = 2;
+      
+      levels.push(lvl);
+    } else {
+      levels.push(0);
     }
   }
-});
+  
+  // If there are still commits, spread them around randomly
+  while (remainingCommits > 0) {
+    const randIdx = Math.floor(Math.random() * cellCount);
+    levels[randIdx] = Math.min(4, levels[randIdx] + 1);
+    remainingCommits--;
+  }
 
-// Initialize with a beautiful loading skeleton or welcome
-// User can click "Use Current Location" or type a search.
-console.log("SkyFlow Dashboard Initialized.");
+  // Render cells in DOM
+  levels.forEach(lvl => {
+    const cell = document.createElement('div');
+    cell.className = `git-cell ${lvl > 0 ? `lvl-${lvl}` : ''}`;
+    gitCalendarGrid.appendChild(cell);
+  });
+}
+
+// 6. Render Languages Progress
+function renderLanguagesProficiency(candidate) {
+  detailLanguages.innerHTML = '';
+  candidate.languages.forEach(lang => {
+    const pct = candidate.proficiency[lang] || 50;
+    
+    const row = document.createElement('div');
+    row.className = 'lang-progress-row';
+    row.innerHTML = `
+      <div class="lang-progress-meta">
+        <span>${lang}</span>
+        <span>${pct}%</span>
+      </div>
+      <div class="lang-progress-bar">
+        <div class="lang-progress-fill" style="width: ${pct}%"></div>
+      </div>
+    `;
+    detailLanguages.appendChild(row);
+  });
+}
+
+// 7. Render Logs
+function renderActionLogs(candidate) {
+  emailLogsList.innerHTML = '';
+  if (candidate.logs.length === 0) {
+    emailLogsList.innerHTML = `<span style="color: var(--text-muted); font-style: italic;">No actions taken yet.</span>`;
+    return;
+  }
+  
+  candidate.logs.forEach(log => {
+    const logEl = document.createElement('div');
+    logEl.className = `email-log-item ${log.type}`;
+    logEl.innerHTML = `
+      <span>[${log.timestamp}] ${log.message}</span>
+      <span>${log.type === 'shortlisted' ? '✓ SELECT' : '✗ REJECT'}</span>
+    `;
+    emailLogsList.appendChild(logEl);
+  });
+}
+
+// --- Form & Action Handlers ---
+
+// 1. Add New Candidate
+function handleAddApplicant(e) {
+  e.preventDefault();
+  
+  const name = document.getElementById('input-name').value.trim();
+  const email = document.getElementById('input-email').value.trim();
+  const github = document.getElementById('input-github').value.trim();
+  const rawLangs = document.getElementById('input-languages').value;
+  const resume = document.getElementById('input-resume').value.trim();
+  
+  const languages = rawLangs.split(',').map(l => l.trim()).filter(l => l.length > 0);
+  
+  // Assign dummy proficiencies
+  const proficiency = {};
+  languages.forEach(lang => {
+    proficiency[lang] = Math.floor(Math.random() * 40) + 60; // 60-100%
+  });
+  
+  const newCandidate = {
+    id: Date.now(),
+    name,
+    email,
+    github,
+    languages,
+    proficiency,
+    commits: Math.floor(Math.random() * 250) + 15, // 15-265 commits
+    status: "pending",
+    resume,
+    logs: []
+  };
+  
+  candidates.unshift(newCandidate); // Add to beginning
+  
+  // Reset Form
+  addApplicantForm.reset();
+  
+  // Update UI
+  renderLanguageFilters();
+  renderCandidatesList();
+  updateStats();
+  
+  // Auto-select the newly added candidate
+  selectCandidate(newCandidate.id);
+  
+  showToastNotification("Applicant added and parsed successfully!");
+}
+
+// 2. Handle Decision Actions (Shortlist/Reject)
+function handleAction(actionType) {
+  const c = candidates.find(cand => cand.id === selectedCandidateId);
+  if (!c) return;
+  
+  // Update status
+  c.status = actionType;
+  
+  // Create timestamp
+  const now = new Date();
+  const timeStr = now.toISOString().slice(0, 19).replace('T', ' ');
+  
+  // Log message
+  const msg = actionType === 'shortlisted' 
+    ? `Sent selection mail to ${c.email}` 
+    : `Sent rejection mail to ${c.email}`;
+    
+  c.logs.unshift({
+    type: actionType,
+    timestamp: timeStr,
+    message: msg
+  });
+  
+  // Update UI Stats, Details Panel, List Row status
+  updateStats();
+  selectCandidate(c.id);
+  renderCandidatesList();
+  
+  // Open simulated email modal
+  triggerEmailSimulation(c, actionType);
+}
+
+// 3. Show Toast
+function showToastNotification(text) {
+  actionToast.querySelector('span').textContent = text;
+  actionToast.classList.add('show');
+  setTimeout(() => {
+    actionToast.classList.remove('show');
+  }, 3000);
+}
+
+// 4. Modal Triggers
+function triggerEmailSimulation(candidate, actionType) {
+  emailToField.textContent = `${candidate.name} <${candidate.email}>`;
+  
+  let subject = "";
+  let body = "";
+  
+  if (actionType === 'shortlisted') {
+    subject = `🎉 Invitation to Interview - DevSieve Tech Team`;
+    body = `Dear ${candidate.name},
+
+Congratulations! We reviewed your application profile on DevSieve and were highly impressed by your experience.
+
+Your GitHub profile (@${candidate.github}) indicates strong active contribution metrics (${candidate.commits} commits in the last year), and your proficiency in ${candidate.languages.join(', ')} aligns perfectly with our stack.
+
+Here is a brief summary of what caught our attention:
+- Strong repository contribution frequency
+- Expertise matched with resume:
+  "${candidate.resume.split('\n')[0]}"
+
+We would like to invite you for a 45-minute technical screen next week. Please let us know your availability.
+
+Best regards,
+DevSieve Hiring Board
+careers@devsieve.io`;
+  } else {
+    subject = `Your Application Status - DevSieve`;
+    body = `Dear ${candidate.name},
+
+Thank you for your interest in joining the engineering team at DevSieve.
+
+Our hiring board reviewed your application details, GitHub metrics, and professional experience. Unfortunately, we are not moving forward with your application at this stage.
+
+We encourage you to keep contributing to open source, and we will retain your resume in our database for future opportunities that match your skillset.
+
+Wishing you the best in your search.
+
+Sincerely,
+DevSieve Hiring Board
+careers@devsieve.io`;
+  }
+  
+  emailSubjectField.textContent = subject;
+  emailBodyField.textContent = body;
+  
+  emailModalOverlay.classList.add('show');
+}
+
+function closeModal() {
+  emailModalOverlay.classList.remove('show');
+  showToastNotification("Action logged & applicant notified!");
+}
+
+// Run App Init on Load
+document.addEventListener('DOMContentLoaded', init);
+init();

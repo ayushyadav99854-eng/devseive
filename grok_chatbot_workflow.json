@@ -1,0 +1,131 @@
+{
+  "name": "Grok Weather Chatbot",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "chat-trigger-id",
+      "name": "When Chat Link Clicked"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a professional weather assistant powered by Grok, xAI's state-of-the-art language model. You have access to the OpenMeteo tool to fetch real-time weather and forecasts. When a user asks about the weather in a city or location, use the tool to retrieve the current conditions or forecast and explain it clearly to them."
+        }
+      },
+      "type": "n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        250,
+        0
+      ],
+      "id": "agent-id",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "grok-2",
+        "options": {
+          "baseURL": "https://api.x.ai/v1",
+          "temperature": 0.7
+        }
+      },
+      "type": "n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        100,
+        240
+      ],
+      "id": "openai-model-id",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_XAI_CREDENTIAL_ID",
+          "name": "xAI API Key (Grok)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-langchain.memoryWindowBuffer",
+      "typeVersion": 1,
+      "position": [
+        300,
+        240
+      ],
+      "id": "memory-id",
+      "name": "Window Buffer Memory"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-langchain.toolOpenMeteo",
+      "typeVersion": 1,
+      "position": [
+        480,
+        200
+      ],
+      "id": "openmeteo-tool-id",
+      "name": "OpenMeteo"
+    }
+  ],
+  "connections": {
+    "When Chat Link Clicked": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenMeteo": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "active": false
+}
