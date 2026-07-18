@@ -41,7 +41,7 @@ Once started, n8n will be running at [http://localhost:5678](http://localhost:56
 5. Save the credentials.
 
 > [!NOTE]
-> Since xAI provides an OpenAI-compatible API, this workflow uses the standard `OpenAI Chat Model` node pointing to xAI's base URL (`https://api.x.ai/v1`) and the `grok-2` model for optimal backward-compatibility and reliability.
+> Since xAI provides an OpenAI-compatible API, this workflow uses the standard `OpenAI Chat Model` node pointing to xAI's base URL (`https://api.x.ai/v1`) and the `grok-2` model for optimal backward-compatibility and reliability .
 
 ---
 
